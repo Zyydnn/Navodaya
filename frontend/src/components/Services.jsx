@@ -12,6 +12,8 @@ const iconMap = {
 };
 
 const Services = () => {
+  const navigate = useNavigate();
+
   return (
     <section id="services" className="py-24 bg-gradient-to-b from-gray-50 to-white">
       <div className="max-w-7xl mx-auto px-6 lg:px-8">
