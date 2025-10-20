@@ -15,7 +15,7 @@ export const companyInfo = {
     lng: 110.339271
   },
   mapLink: "https://maps.app.goo.gl/cNszGZqh7VKD2NyX9",
-  logo: "https://customer-assets.emergentagent.com/job_d7d5aa5c-177b-499b-bb42-369ffc78bd2e/artifacts/agfdlaqh_Backup_of_LOGO%20PT%20NAVODAYA%20send.png"
+  logo: "https://customer-assets.emergentagent.com/job_navodaya-portfolio/artifacts/8lofisbx_LOGO%20WEB%20PT.png"
 };
 
 export const services = [
