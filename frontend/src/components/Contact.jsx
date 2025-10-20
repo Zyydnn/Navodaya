@@ -6,6 +6,7 @@ import { Textarea } from './ui/textarea';
 import { MapPin, Phone, Mail, Send } from 'lucide-react';
 import { companyInfo } from '../data/mock';
 import { useToast } from '../hooks/use-toast';
+import { submitContactForm } from '../utils/api';
 
 const Contact = () => {
   const { toast } = useToast();
