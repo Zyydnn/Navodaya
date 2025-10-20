@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Card } from './ui/card';
 import { Calendar, ExternalLink } from 'lucide-react';
 import { projects } from '../data/mock';
