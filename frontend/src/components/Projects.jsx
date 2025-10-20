@@ -6,6 +6,7 @@ import { projects } from '../data/mock';
 import { Button } from './ui/button';
 
 const Projects = () => {
+  const navigate = useNavigate();
   const [filter, setFilter] = useState('All');
 
   const categories = ['All', 'Technology Infrastructure', 'Information & Communication', 'Professional Services'];
