@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Card } from './ui/card';
 import { Server, Network, Briefcase, ArrowRight } from 'lucide-react';
 import { services } from '../data/mock';
