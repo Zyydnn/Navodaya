@@ -79,6 +79,7 @@ const Projects = () => {
                   {project.description}
                 </p>
                 <Button
+                  onClick={() => navigate(`/project/${project.id}`)}
                   variant="ghost"
                   className="text-[#FF6F00] hover:text-[#FF6F00] hover:bg-[#FF6F00]/10 p-0 h-auto font-semibold group-hover:gap-2 transition-all duration-300"
                 >
