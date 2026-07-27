@@ -20,6 +20,26 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Surface a usable message on every rejected request
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error.response?.status;
+    if (status === 401) {
+      localStorage.removeItem('adminToken');
+    }
+    error.userMessage =
+      error.response?.data?.detail ||
+      (error.request && !error.response
+        ? 'Cannot reach the server. Check your connection and try again.'
+        : error.message);
+    return Promise.reject(error);
+  }
+);
+
+export const getErrorMessage = (error, fallback = 'Something went wrong. Please try again.') =>
+  error?.userMessage || error?.response?.data?.detail || error?.message || fallback;
+
 // Public API calls
 export const getCompanyInfo = () => api.get('/company');
 export const getServices = () => api.get('/services');

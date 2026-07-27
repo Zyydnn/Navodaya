@@ -4,7 +4,7 @@ import { Card } from './ui/card';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Lock, User } from 'lucide-react';
-import { adminLogin } from '../utils/api';
+import { adminLogin, getErrorMessage } from '../utils/api';
 import { useToast } from '../hooks/use-toast';
 import { companyInfo } from '../data/mock';
 
@@ -20,7 +20,11 @@ const AdminLogin = () => {
 
     try {
       const response = await adminLogin(credentials);
-      localStorage.setItem('adminToken', response.data.access_token);
+      const token = response.data?.access_token;
+      if (!token) {
+        throw new Error('Server did not return an access token');
+      }
+      localStorage.setItem('adminToken', token);
       toast({
         title: "Login Successful",
         description: "Welcome to admin dashboard"
@@ -30,7 +34,7 @@ const AdminLogin = () => {
       console.error('Login error:', error);
       toast({
         title: "Login Failed",
-        description: "Incorrect username or password",
+        description: getErrorMessage(error, 'Incorrect username or password'),
         variant: "destructive"
       });
     } finally {

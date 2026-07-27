@@ -4,7 +4,7 @@ import { Card } from './ui/card';
 import { Button } from './ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { LogOut, Building, Briefcase, FolderKanban, Mail } from 'lucide-react';
-import { getCompanyInfo, getServices, getProjects, getContactMessages } from '../utils/api';
+import { getCompanyInfo, getServices, getProjects, getContactMessages, getErrorMessage } from '../utils/api';
 import { useToast } from '../hooks/use-toast';
 import { companyInfo } from '../data/mock';
 
@@ -34,7 +34,7 @@ const AdminDashboard = () => {
         getCompanyInfo(),
         getServices(),
         getProjects(),
-        getContactMessages().catch(() => ({ data: [] }))
+        getContactMessages()
       ]);
 
       setCompany(companyRes.data);
@@ -45,9 +45,12 @@ const AdminDashboard = () => {
       console.error('Error fetching data:', error);
       toast({
         title: "Error",
-        description: "Failed to load dashboard data",
+        description: getErrorMessage(error, 'Failed to load dashboard data'),
         variant: "destructive"
       });
+      if (error.response?.status === 401) {
+        navigate('/admin/login');
+      }
     } finally {
       setLoading(false);
     }

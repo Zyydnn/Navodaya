@@ -4,25 +4,28 @@ import { ArrowLeft, Calendar, Tag } from 'lucide-react';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { Badge } from './ui/badge';
-import { getProject } from '../utils/api';
-import { projects } from '../data/mock';
+import { getProject, getErrorMessage } from '../utils/api';
 
 const ProjectDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [project, setProject] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     const fetchProject = async () => {
+      setLoading(true);
+      setError(null);
       try {
         const response = await getProject(id);
         setProject(response.data);
-      } catch (error) {
-        console.error('Error fetching project:', error);
-        // Fallback to mock data
-        const mockProject = projects.find(p => p.id === id);
-        setProject(mockProject);
+      } catch (err) {
+        console.error('Error fetching project:', err);
+        setProject(null);
+        if (err.response?.status !== 404) {
+          setError(getErrorMessage(err, 'Failed to load project details.'));
+        }
       } finally {
         setLoading(false);
       }
@@ -36,6 +39,19 @@ const ProjectDetail = () => {
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#FF6F00] mx-auto"></div>
           <p className="mt-4 text-gray-600">Loading project details...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center pt-20">
+        <div className="text-center">
+          <p className="text-2xl font-bold text-[#1A237E] mb-4">{error}</p>
+          <Button onClick={() => navigate('/')} className="bg-[#FF6F00] hover:bg-[#FF6F00]/90">
+            <ArrowLeft size={20} className="mr-2" /> Back to Home
+          </Button>
         </div>
       </div>
     );

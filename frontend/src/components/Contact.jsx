@@ -6,7 +6,7 @@ import { Textarea } from './ui/textarea';
 import { MapPin, Phone, Mail, Send } from 'lucide-react';
 import { companyInfo } from '../data/mock';
 import { useToast } from '../hooks/use-toast';
-import { submitContactForm } from '../utils/api';
+import { submitContactForm, getErrorMessage } from '../utils/api';
 
 const Contact = () => {
   const { toast } = useToast();
@@ -39,7 +39,7 @@ const Contact = () => {
       console.error('Error submitting form:', error);
       toast({
         title: "Error",
-        description: "Failed to send message. Please try again.",
+        description: getErrorMessage(error, 'Failed to send message. Please try again.'),
         variant: "destructive"
       });
     } finally {

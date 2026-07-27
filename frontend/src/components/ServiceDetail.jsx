@@ -3,8 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, CheckCircle } from 'lucide-react';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
-import { getService } from '../utils/api';
-import { services } from '../data/mock';
+import { getService, getErrorMessage } from '../utils/api';
 
 const iconMap = {
   server: require('lucide-react').Server,
@@ -17,17 +16,21 @@ const ServiceDetail = () => {
   const navigate = useNavigate();
   const [service, setService] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     const fetchService = async () => {
+      setLoading(true);
+      setError(null);
       try {
         const response = await getService(id);
         setService(response.data);
-      } catch (error) {
-        console.error('Error fetching service:', error);
-        // Fallback to mock data
-        const mockService = services.find(s => s.id === id);
-        setService(mockService);
+      } catch (err) {
+        console.error('Error fetching service:', err);
+        setService(null);
+        if (err.response?.status !== 404) {
+          setError(getErrorMessage(err, 'Failed to load service details.'));
+        }
       } finally {
         setLoading(false);
       }
@@ -41,6 +44,19 @@ const ServiceDetail = () => {
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#FF6F00] mx-auto"></div>
           <p className="mt-4 text-gray-600">Loading service details...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center pt-20">
+        <div className="text-center">
+          <p className="text-2xl font-bold text-[#1A237E] mb-4">{error}</p>
+          <Button onClick={() => navigate('/')} className="bg-[#FF6F00] hover:bg-[#FF6F00]/90">
+            <ArrowLeft size={20} className="mr-2" /> Back to Home
+          </Button>
         </div>
       </div>
     );

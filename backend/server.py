@@ -1,7 +1,9 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, status
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, Request, status
+from fastapi.responses import JSONResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
+from pymongo.errors import PyMongoError
 import os
 import logging
 from pathlib import Path
@@ -25,9 +27,17 @@ ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
 # MongoDB connection
-mongo_url = os.environ['MONGO_URL']
+try:
+    mongo_url = os.environ['MONGO_URL']
+    db_name = os.environ['DB_NAME']
+except KeyError as exc:
+    raise RuntimeError(
+        f"Missing required environment variable {exc.args[0]}. "
+        "Set MONGO_URL and DB_NAME in backend/.env before starting the server."
+    ) from exc
+
 client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
+db = client[db_name]
 
 # Create the main app without a prefix
 app = FastAPI()
@@ -75,8 +85,27 @@ async def startup_db():
             logger.info("Projects seeded")
         
         logger.info("Database initialized successfully")
-    except Exception as e:
-        logger.error(f"Error during database initialization: {e}")
+    except Exception:
+        logger.exception("Error during database initialization")
+        raise
+
+# ============ ERROR HANDLERS ============
+
+@app.exception_handler(PyMongoError)
+async def mongo_exception_handler(request: Request, exc: PyMongoError):
+    logger.exception("Database error while handling %s %s", request.method, request.url.path)
+    return JSONResponse(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={"detail": "Database is unavailable, please try again later"}
+    )
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    logger.exception("Unhandled error while handling %s %s", request.method, request.url.path)
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={"detail": "Internal server error"}
+    )
 
 # ============ PUBLIC ENDPOINTS ============
 
@@ -160,6 +189,8 @@ async def update_company_info(
         raise HTTPException(status_code=404, detail="Company info not found")
     
     company = await db.company_info.find_one()
+    if not company:
+        raise HTTPException(status_code=404, detail="Company info not found")
     company.pop('_id', None)
     return company
 
@@ -187,6 +218,8 @@ async def update_service(
         raise HTTPException(status_code=404, detail="Service not found")
     
     service = await db.services.find_one({"id": service_id})
+    if not service:
+        raise HTTPException(status_code=404, detail="Service not found")
     service.pop('_id', None)
     return service
 
@@ -224,6 +257,8 @@ async def update_project(
         raise HTTPException(status_code=404, detail="Project not found")
     
     project = await db.projects.find_one({"id": project_id})
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
     project.pop('_id', None)
     return project
 
