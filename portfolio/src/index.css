@@ -1,0 +1,74 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  body {
+    @apply bg-space-800 font-sans text-slate-300 antialiased;
+    background-image:
+      radial-gradient(1200px 600px at 80% -10%, rgba(167, 139, 250, 0.14), transparent 60%),
+      radial-gradient(900px 500px at 0% 20%, rgba(0, 255, 200, 0.1), transparent 60%);
+    background-attachment: fixed;
+  }
+
+  ::selection {
+    @apply bg-neon-cyan/30 text-white;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-space-900;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply rounded-full bg-space-500;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-neon-cyan/60;
+  }
+}
+
+@layer components {
+  .section-shell {
+    @apply mx-auto w-full max-w-6xl px-6 py-24 md:px-10;
+  }
+
+  .glass-panel {
+    @apply rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-sm;
+  }
+
+  .neon-text {
+    @apply text-neon-cyan;
+    text-shadow: 0 0 18px rgba(0, 255, 200, 0.45);
+  }
+}
+
+/* Custom terminal cursor: hide the native one only on pointer-fine devices. */
+@media (pointer: fine) {
+  .has-custom-cursor,
+  .has-custom-cursor * {
+    cursor: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
