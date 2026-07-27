@@ -2,15 +2,9 @@ import React from 'react';
 import { Button } from './ui/button';
 import { ArrowRight, PlayCircle } from 'lucide-react';
 import { companyInfo } from '../data/mock';
+import { scrollToSection } from '../lib/scroll';
 
 const Hero = () => {
-  const scrollToSection = (id) => {
-    const element = document.getElementById(id);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
-
   return (
     <section id="home" className="relative min-h-screen flex items-center justify-center overflow-hidden bg-gradient-to-br from-white via-gray-50 to-blue-50">
       {/* Background Pattern */}

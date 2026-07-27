@@ -7,6 +7,7 @@ import { MapPin, Phone, Mail, Send } from 'lucide-react';
 import { companyInfo } from '../data/mock';
 import { useToast } from '../hooks/use-toast';
 import { submitContactForm } from '../utils/api';
+import SectionHeading from './common/SectionHeading';
 
 const Contact = () => {
   const { toast } = useToast();
@@ -51,16 +52,11 @@ const Contact = () => {
     <section id="contact" className="py-24 bg-gradient-to-b from-gray-50 to-white">
       <div className="max-w-7xl mx-auto px-6 lg:px-8">
         {/* Section Header */}
-        <div className="text-center mb-16">
-          <span className="text-[#FF6F00] font-semibold text-sm uppercase tracking-wider">Get In Touch</span>
-          <h2 className="text-4xl md:text-5xl font-bold text-[#1A237E] mt-4 mb-6">
-            Contact Us
-          </h2>
-          <p className="text-gray-600 text-lg max-w-3xl mx-auto">
-            Have a project in mind? Let's discuss how we can help you build better infrastructure.
-          </p>
-          <div className="w-20 h-1 bg-[#FF6F00] mx-auto mt-6"></div>
-        </div>
+        <SectionHeading
+          eyebrow="Get In Touch"
+          title="Contact Us"
+          description="Have a project in mind? Let's discuss how we can help you build better infrastructure."
+        />
 
         <div className="grid lg:grid-cols-2 gap-12">
           {/* Contact Form */}

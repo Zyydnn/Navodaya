@@ -1,77 +1,45 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, CheckCircle } from 'lucide-react';
+import { CheckCircle } from 'lucide-react';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
+import BackToHomeButton from './common/BackToHomeButton';
+import LoadingScreen from './common/LoadingScreen';
+import NotFoundScreen from './common/NotFoundScreen';
 import { getService } from '../utils/api';
 import { services } from '../data/mock';
-
-const iconMap = {
-  server: require('lucide-react').Server,
-  network: require('lucide-react').Network,
-  briefcase: require('lucide-react').Briefcase
-};
+import { useResource } from '../hooks/use-resource';
+import { getServiceIcon } from '../lib/serviceIcons';
+import { scrollToSectionAfter } from '../lib/scroll';
 
 const ServiceDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [service, setService] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchService = async () => {
-      try {
-        const response = await getService(id);
-        setService(response.data);
-      } catch (error) {
-        console.error('Error fetching service:', error);
-        // Fallback to mock data
-        const mockService = services.find(s => s.id === id);
-        setService(mockService);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchService();
-  }, [id]);
+  const { resource: service, loading } = useResource({
+    id,
+    fetcher: getService,
+    fallbackItems: services,
+    resourceName: 'service'
+  });
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center pt-20">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#FF6F00] mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading service details...</p>
-        </div>
-      </div>
-    );
+    return <LoadingScreen message="Loading service details..." className="pt-20" />;
   }
 
   if (!service) {
-    return (
-      <div className="min-h-screen flex items-center justify-center pt-20">
-        <div className="text-center">
-          <p className="text-2xl font-bold text-[#1A237E] mb-4">Service not found</p>
-          <Button onClick={() => navigate('/')} className="bg-[#FF6F00] hover:bg-[#FF6F00]/90">
-            <ArrowLeft size={20} className="mr-2" /> Back to Home
-          </Button>
-        </div>
-      </div>
-    );
+    return <NotFoundScreen message="Service not found" />;
   }
 
-  const Icon = iconMap[service.icon];
+  const Icon = getServiceIcon(service.icon);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white pt-28 pb-16">
       <div className="max-w-4xl mx-auto px-6">
         {/* Back Button */}
-        <Button
-          onClick={() => navigate('/')}
+        <BackToHomeButton
           variant="ghost"
           className="mb-8 text-[#1A237E] hover:text-[#FF6F00] hover:bg-[#FF6F00]/10"
-        >
-          <ArrowLeft size={20} className="mr-2" /> Back to Home
-        </Button>
+        />
 
         {/* Service Header */}
         <div className="mb-12">
@@ -115,12 +83,7 @@ const ServiceDetail = () => {
           <Button
             onClick={() => {
               navigate('/');
-              setTimeout(() => {
-                const contactSection = document.getElementById('contact');
-                if (contactSection) {
-                  contactSection.scrollIntoView({ behavior: 'smooth' });
-                }
-              }, 100);
+              scrollToSectionAfter('contact');
             }}
             className="bg-[#FF6F00] hover:bg-[#FF6F00]/90 text-white px-8 py-6 text-lg"
           >

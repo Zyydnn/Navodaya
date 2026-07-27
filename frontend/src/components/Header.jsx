@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Button } from './ui/button';
 import { Menu, X } from 'lucide-react';
 import { companyInfo } from '../data/mock';
+import { scrollToSection } from '../lib/scroll';
 
 const Header = () => {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -15,10 +16,8 @@ const Header = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const scrollToSection = (id) => {
-    const element = document.getElementById(id);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
+  const navigateToSection = (id) => {
+    if (scrollToSection(id)) {
       setIsMobileMenuOpen(false);
     }
   };
@@ -40,7 +39,7 @@ const Header = () => {
       <div className="max-w-7xl mx-auto px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
           {/* Logo */}
-          <div className="flex items-center cursor-pointer" onClick={() => scrollToSection('home')}>
+          <div className="flex items-center cursor-pointer" onClick={() => navigateToSection('home')}>
             <img
               src={companyInfo.logo}
               alt={companyInfo.name}
@@ -53,7 +52,7 @@ const Header = () => {
             {navItems.map((item) => (
               <button
                 key={item.id}
-                onClick={() => scrollToSection(item.id)}
+                onClick={() => navigateToSection(item.id)}
                 className="text-gray-700 hover:text-[#FF6F00] font-medium transition-colors duration-300"
               >
                 {item.label}
@@ -76,7 +75,7 @@ const Header = () => {
             {navItems.map((item) => (
               <button
                 key={item.id}
-                onClick={() => scrollToSection(item.id)}
+                onClick={() => navigateToSection(item.id)}
                 className="block w-full text-left px-4 py-3 text-gray-700 hover:bg-gray-50 hover:text-[#FF6F00] transition-colors"
               >
                 {item.label}

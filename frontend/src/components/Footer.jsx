@@ -1,15 +1,9 @@
 import React from 'react';
 import { companyInfo } from '../data/mock';
 import { Mail, Phone, MapPin } from 'lucide-react';
+import { scrollToSection } from '../lib/scroll';
 
 const Footer = () => {
-  const scrollToSection = (id) => {
-    const element = document.getElementById(id);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
-
   return (
     <footer className="bg-[#1A237E] text-white">
       <div className="max-w-7xl mx-auto px-6 lg:px-8 py-12">

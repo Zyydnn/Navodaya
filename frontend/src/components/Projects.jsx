@@ -4,6 +4,7 @@ import { Card } from './ui/card';
 import { Calendar, ExternalLink } from 'lucide-react';
 import { projects } from '../data/mock';
 import { Button } from './ui/button';
+import SectionHeading from './common/SectionHeading';
 
 const Projects = () => {
   const navigate = useNavigate();
@@ -19,16 +20,11 @@ const Projects = () => {
     <section id="projects" className="py-24 bg-white">
       <div className="max-w-7xl mx-auto px-6 lg:px-8">
         {/* Section Header */}
-        <div className="text-center mb-16">
-          <span className="text-[#FF6F00] font-semibold text-sm uppercase tracking-wider">Our Work</span>
-          <h2 className="text-4xl md:text-5xl font-bold text-[#1A237E] mt-4 mb-6">
-            Featured Projects
-          </h2>
-          <p className="text-gray-600 text-lg max-w-3xl mx-auto">
-            Explore our portfolio of successful infrastructure projects across various industries.
-          </p>
-          <div className="w-20 h-1 bg-[#FF6F00] mx-auto mt-6"></div>
-        </div>
+        <SectionHeading
+          eyebrow="Our Work"
+          title="Featured Projects"
+          description="Explore our portfolio of successful infrastructure projects across various industries."
+        />
 
         {/* Filter Buttons */}
         <div className="flex flex-wrap justify-center gap-4 mb-12">

@@ -20,6 +20,10 @@ from auth import (
     ACCESS_TOKEN_EXPIRE_MINUTES
 )
 from seed_data import company_info_seed, services_seed, projects_seed
+from db_utils import (
+    find_all, find_one_or_404, insert_model,
+    update_one_or_404, delete_one_or_404, seed_collection
+)
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -62,17 +66,8 @@ async def startup_db():
             await db.company_info.insert_one(company_info_seed)
             logger.info("Company info seeded")
         
-        # Seed services if not exists
-        services_count = await db.services.count_documents({})
-        if services_count == 0:
-            await db.services.insert_many(services_seed)
-            logger.info("Services seeded")
-        
-        # Seed projects if not exists
-        projects_count = await db.projects.count_documents({})
-        if projects_count == 0:
-            await db.projects.insert_many(projects_seed)
-            logger.info("Projects seeded")
+        await seed_collection(db.services, services_seed, logger, "Services")
+        await seed_collection(db.projects, projects_seed, logger, "Projects")
         
         logger.info("Database initialized successfully")
     except Exception as e:
@@ -86,48 +81,27 @@ async def root():
 
 @api_router.get("/company", response_model=CompanyInfo)
 async def get_company_info():
-    company = await db.company_info.find_one()
-    if not company:
-        raise HTTPException(status_code=404, detail="Company info not found")
-    company.pop('_id', None)
-    return company
+    return await find_one_or_404(db.company_info, not_found_detail="Company info not found")
 
 @api_router.get("/services", response_model=List[Service])
 async def get_services():
-    services = await db.services.find().to_list(1000)
-    for service in services:
-        service.pop('_id', None)
-    return services
+    return await find_all(db.services)
 
 @api_router.get("/services/{service_id}", response_model=Service)
 async def get_service(service_id: str):
-    service = await db.services.find_one({"id": service_id})
-    if not service:
-        raise HTTPException(status_code=404, detail="Service not found")
-    service.pop('_id', None)
-    return service
+    return await find_one_or_404(db.services, {"id": service_id}, not_found_detail="Service not found")
 
 @api_router.get("/projects", response_model=List[Project])
 async def get_projects():
-    projects = await db.projects.find().to_list(1000)
-    for project in projects:
-        project.pop('_id', None)
-    return projects
+    return await find_all(db.projects)
 
 @api_router.get("/projects/{project_id}", response_model=Project)
 async def get_project(project_id: str):
-    project = await db.projects.find_one({"id": project_id})
-    if not project:
-        raise HTTPException(status_code=404, detail="Project not found")
-    project.pop('_id', None)
-    return project
+    return await find_one_or_404(db.projects, {"id": project_id}, not_found_detail="Project not found")
 
 @api_router.post("/contact", response_model=ContactMessage)
 async def create_contact_message(message: ContactMessageCreate):
-    message_dict = message.dict()
-    contact_msg = ContactMessage(**message_dict)
-    await db.contact_messages.insert_one(contact_msg.dict())
-    return contact_msg
+    return await insert_model(db.contact_messages, ContactMessage(**message.dict()))
 
 # ============ ADMIN ENDPOINTS ============
 
@@ -151,26 +125,16 @@ async def update_company_info(
     company_update: CompanyInfoUpdate,
     username: str = Depends(verify_token)
 ):
-    update_data = {k: v for k, v in company_update.dict().items() if v is not None}
-    if not update_data:
-        raise HTTPException(status_code=400, detail="No data to update")
-    
-    result = await db.company_info.update_one({}, {"$set": update_data})
-    if result.matched_count == 0:
-        raise HTTPException(status_code=404, detail="Company info not found")
-    
-    company = await db.company_info.find_one()
-    company.pop('_id', None)
-    return company
+    return await update_one_or_404(
+        db.company_info, {}, company_update, not_found_detail="Company info not found"
+    )
 
 @api_router.post("/admin/services", response_model=Service)
 async def create_service(
     service: ServiceCreate,
     username: str = Depends(verify_token)
 ):
-    service_obj = Service(**service.dict())
-    await db.services.insert_one(service_obj.dict())
-    return service_obj
+    return await insert_model(db.services, Service(**service.dict()))
 
 @api_router.put("/admin/services/{service_id}", response_model=Service)
 async def update_service(
@@ -178,36 +142,28 @@ async def update_service(
     service_update: ServiceUpdate,
     username: str = Depends(verify_token)
 ):
-    update_data = {k: v for k, v in service_update.dict().items() if v is not None}
-    if not update_data:
-        raise HTTPException(status_code=400, detail="No data to update")
-    
-    result = await db.services.update_one({"id": service_id}, {"$set": update_data})
-    if result.matched_count == 0:
-        raise HTTPException(status_code=404, detail="Service not found")
-    
-    service = await db.services.find_one({"id": service_id})
-    service.pop('_id', None)
-    return service
+    return await update_one_or_404(
+        db.services, {"id": service_id}, service_update, not_found_detail="Service not found"
+    )
 
 @api_router.delete("/admin/services/{service_id}")
 async def delete_service(
     service_id: str,
     username: str = Depends(verify_token)
 ):
-    result = await db.services.delete_one({"id": service_id})
-    if result.deleted_count == 0:
-        raise HTTPException(status_code=404, detail="Service not found")
-    return {"message": "Service deleted successfully"}
+    return await delete_one_or_404(
+        db.services,
+        {"id": service_id},
+        not_found_detail="Service not found",
+        success_message="Service deleted successfully"
+    )
 
 @api_router.post("/admin/projects", response_model=Project)
 async def create_project(
     project: ProjectCreate,
     username: str = Depends(verify_token)
 ):
-    project_obj = Project(**project.dict())
-    await db.projects.insert_one(project_obj.dict())
-    return project_obj
+    return await insert_model(db.projects, Project(**project.dict()))
 
 @api_router.put("/admin/projects/{project_id}", response_model=Project)
 async def update_project(
@@ -215,44 +171,37 @@ async def update_project(
     project_update: ProjectUpdate,
     username: str = Depends(verify_token)
 ):
-    update_data = {k: v for k, v in project_update.dict().items() if v is not None}
-    if not update_data:
-        raise HTTPException(status_code=400, detail="No data to update")
-    
-    result = await db.projects.update_one({"id": project_id}, {"$set": update_data})
-    if result.matched_count == 0:
-        raise HTTPException(status_code=404, detail="Project not found")
-    
-    project = await db.projects.find_one({"id": project_id})
-    project.pop('_id', None)
-    return project
+    return await update_one_or_404(
+        db.projects, {"id": project_id}, project_update, not_found_detail="Project not found"
+    )
 
 @api_router.delete("/admin/projects/{project_id}")
 async def delete_project(
     project_id: str,
     username: str = Depends(verify_token)
 ):
-    result = await db.projects.delete_one({"id": project_id})
-    if result.deleted_count == 0:
-        raise HTTPException(status_code=404, detail="Project not found")
-    return {"message": "Project deleted successfully"}
+    return await delete_one_or_404(
+        db.projects,
+        {"id": project_id},
+        not_found_detail="Project not found",
+        success_message="Project deleted successfully"
+    )
 
 @api_router.get("/admin/messages", response_model=List[ContactMessage])
 async def get_contact_messages(username: str = Depends(verify_token)):
-    messages = await db.contact_messages.find().sort("createdAt", -1).to_list(1000)
-    for message in messages:
-        message.pop('_id', None)
-    return messages
+    return await find_all(db.contact_messages, sort=("createdAt", -1))
 
 @api_router.delete("/admin/messages/{message_id}")
 async def delete_contact_message(
     message_id: str,
     username: str = Depends(verify_token)
 ):
-    result = await db.contact_messages.delete_one({"id": message_id})
-    if result.deleted_count == 0:
-        raise HTTPException(status_code=404, detail="Message not found")
-    return {"message": "Contact message deleted successfully"}
+    return await delete_one_or_404(
+        db.contact_messages,
+        {"id": message_id},
+        not_found_detail="Message not found",
+        success_message="Contact message deleted successfully"
+    )
 
 # Include the router in the main app
 app.include_router(api_router)
