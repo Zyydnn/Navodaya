@@ -1,0 +1,6 @@
+# Test-only dependencies (backend unit tests in tests/)
+-r backend/requirements.txt
+pytest-asyncio==1.4.0
+pytest-cov==7.1.0
+mongomock-motor==0.0.36
+httpx==0.28.1
