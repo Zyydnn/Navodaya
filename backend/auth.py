@@ -7,9 +7,14 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import os
 
 # Security configuration
-SECRET_KEY = os.environ.get('JWT_SECRET_KEY', 'navodaya-secret-key-2025')
+SECRET_KEY = os.environ.get('JWT_SECRET_KEY')
+if not SECRET_KEY:
+    raise RuntimeError(
+        'JWT_SECRET_KEY environment variable is required. '
+        'Generate one with: python -c "import secrets; print(secrets.token_urlsafe(64))"'
+    )
 ALGORITHM = 'HS256'
-ACCESS_TOKEN_EXPIRE_MINUTES = 1440  # 24 hours
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.environ.get('ACCESS_TOKEN_EXPIRE_MINUTES', '60'))
 
 pwd_context = CryptContext(schemes=['bcrypt'], deprecated='auto')
 security = HTTPBearer()

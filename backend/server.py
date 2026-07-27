@@ -1,12 +1,14 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, status
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, Request, status
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
 from pathlib import Path
-from typing import List
+from typing import Dict, List
+from collections import defaultdict
 from datetime import timedelta
+import time
 
 from models import (
     CompanyInfo, CompanyInfoUpdate,
@@ -42,19 +44,37 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+# Login brute-force protection
+LOGIN_MAX_ATTEMPTS = int(os.environ.get("LOGIN_MAX_ATTEMPTS", "5"))
+LOGIN_WINDOW_SECONDS = int(os.environ.get("LOGIN_WINDOW_SECONDS", "900"))
+failed_logins: Dict[str, List[float]] = defaultdict(list)
+
+
+def _recent_failures(client_ip: str) -> List[float]:
+    cutoff = time.monotonic() - LOGIN_WINDOW_SECONDS
+    attempts = [ts for ts in failed_logins[client_ip] if ts > cutoff]
+    failed_logins[client_ip] = attempts
+    return attempts
+
 # Seed database on startup
 @app.on_event("startup")
 async def startup_db():
     try:
-        # Seed admin user if not exists
-        admin_user = await db.admin_users.find_one({"username": "admin"})
-        if not admin_user:
-            hashed_password = get_password_hash("admin")
-            await db.admin_users.insert_one({
-                "username": "admin",
-                "hashedPassword": hashed_password
-            })
-            logger.info("Admin user created")
+        # Seed admin user from environment credentials if not exists
+        admin_username = os.environ.get("ADMIN_USERNAME")
+        admin_password = os.environ.get("ADMIN_PASSWORD")
+        if admin_username and admin_password:
+            admin_user = await db.admin_users.find_one({"username": admin_username})
+            if not admin_user:
+                await db.admin_users.insert_one({
+                    "username": admin_username,
+                    "hashedPassword": get_password_hash(admin_password)
+                })
+                logger.info("Admin user created")
+        else:
+            logger.warning(
+                "ADMIN_USERNAME/ADMIN_PASSWORD not set - no admin user seeded"
+            )
         
         # Seed company info if not exists
         company = await db.company_info.find_one()
@@ -132,13 +152,23 @@ async def create_contact_message(message: ContactMessageCreate):
 # ============ ADMIN ENDPOINTS ============
 
 @api_router.post("/admin/login", response_model=Token)
-async def admin_login(credentials: AdminLogin):
+async def admin_login(credentials: AdminLogin, request: Request):
+    client_ip = request.client.host if request.client else "unknown"
+    if len(_recent_failures(client_ip)) >= LOGIN_MAX_ATTEMPTS:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many failed login attempts. Try again later."
+        )
+
     admin = await db.admin_users.find_one({"username": credentials.username})
     if not admin or not verify_password(credentials.password, admin["hashedPassword"]):
+        failed_logins[client_ip].append(time.monotonic())
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect username or password"
         )
+
+    failed_logins.pop(client_ip, None)
     
     access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token = create_access_token(
@@ -257,12 +287,20 @@ async def delete_contact_message(
 # Include the router in the main app
 app.include_router(api_router)
 
+allowed_origins = [
+    origin.strip()
+    for origin in os.environ.get("CORS_ORIGINS", "http://localhost:3000").split(",")
+    if origin.strip()
+]
+if "*" in allowed_origins:
+    raise RuntimeError("CORS_ORIGINS must list explicit origins, not '*'")
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=allowed_origins,
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 @app.on_event("shutdown")

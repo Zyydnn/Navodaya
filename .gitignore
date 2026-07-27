@@ -85,3 +85,6 @@ frontend/node_modules/.cache/default-development/4.pack
 *.env
 *.env.*
 frontend/node_modules/.cache/default-development/5.pack
+
+# Allow example env template (no secrets)
+!.env.example
