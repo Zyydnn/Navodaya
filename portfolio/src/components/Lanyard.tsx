@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Html, Line } from '@react-three/drei'
+import { Line } from '@react-three/drei'
 import * as THREE from 'three'
-import { profile } from '../data'
+import { CARD_ASPECT, createCardTexture } from './cardTexture'
 
-const SEGMENTS = 14
+const SEGMENTS = 10
 const SEGMENT_LENGTH = 0.2
-const CARD_WIDTH = 1.25
-const CARD_HEIGHT = 1.85
+const CARD_WIDTH = 1.2
+const CARD_HEIGHT = CARD_WIDTH / CARD_ASPECT
 const GRAVITY = -9.2
 const DAMPING = 0.985
 const ITERATIONS = 12
@@ -36,13 +36,16 @@ function constrain(a: Point, b: Point, length: number, stiffness = 1) {
  * top corners of the ID card, so the card's swing and tilt fall out of the simulation.
  */
 function LanyardRig() {
-  const { camera, size } = useThree()
+  const { camera, gl } = useThree()
   const cardRef = useRef<THREE.Group>(null)
   const ropeRef = useRef<THREE.Mesh & { geometry: { setPositions: (p: number[]) => void } }>(null)
   const lastMidX = useRef(0)
   const [dragging, setDragging] = useState(false)
   const dragTarget = useRef(new THREE.Vector2())
   const dragGrab = useRef(new THREE.Vector2())
+  const texture = useMemo(() => createCardTexture(), [])
+
+  useEffect(() => () => texture.dispose(), [texture])
 
   const anchorY = 2.35
   const rope = useMemo<Point[]>(
@@ -55,21 +58,28 @@ function LanyardRig() {
     return [makePoint(-CARD_WIDTH / 2, baseY), makePoint(CARD_WIDTH / 2, baseY)]
   }, [])
 
-  /** World units per screen pixel on the z = 0 plane. */
-  const worldPerPixel = useCallback(() => {
-    const perspective = camera as THREE.PerspectiveCamera
-    const visibleHeight = 2 * Math.tan((perspective.fov * Math.PI) / 360) * perspective.position.z
-    return visibleHeight / size.height
-  }, [camera, size.height])
+  /**
+   * Maps viewport pointer coordinates to world units on the z = 0 plane, relative to the
+   * canvas rect (the canvas is not centred in the viewport).
+   */
+  const toWorld = useCallback(
+    (clientX: number, clientY: number, out: THREE.Vector2) => {
+      const perspective = camera as THREE.PerspectiveCamera
+      const rect = gl.domElement.getBoundingClientRect()
+      const visibleHeight = 2 * Math.tan((perspective.fov * Math.PI) / 360) * perspective.position.z
+      const scale = visibleHeight / rect.height
+      return out.set(
+        (clientX - rect.left - rect.width / 2) * scale,
+        -(clientY - rect.top - rect.height / 2) * scale,
+      )
+    },
+    [camera, gl],
+  )
 
   useEffect(() => {
     if (!dragging) return
-    const scale = worldPerPixel()
     const move = (event: PointerEvent) => {
-      dragTarget.current.set(
-        (event.clientX - size.width / 2 - dragGrab.current.x) * scale,
-        -(event.clientY - size.height / 2 - dragGrab.current.y) * scale,
-      )
+      toWorld(event.clientX, event.clientY, dragTarget.current).sub(dragGrab.current)
     }
     const up = () => setDragging(false)
     window.addEventListener('pointermove', move)
@@ -80,16 +90,15 @@ function LanyardRig() {
       window.removeEventListener('pointerup', up)
       window.removeEventListener('pointercancel', up)
     }
-  }, [dragging, size.width, size.height, worldPerPixel])
+  }, [dragging, toWorld])
 
-  const onGrab = (event: React.PointerEvent) => {
-    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
-    const center = new THREE.Vector2(rect.left + rect.width / 2, rect.top + rect.height / 2)
-    dragGrab.current.set(event.clientX - center.x, event.clientY - center.y)
-    dragTarget.current.set(
-      (center.x - size.width / 2) * worldPerPixel(),
-      -(center.y - size.height / 2) * worldPerPixel(),
-    )
+  const onGrab = (event: { clientX: number; clientY: number; stopPropagation: () => void }) => {
+    event.stopPropagation()
+    const card = cardRef.current
+    if (!card) return
+    const pointer = toWorld(event.clientX, event.clientY, new THREE.Vector2())
+    dragGrab.current.copy(pointer).sub(new THREE.Vector2(card.position.x, card.position.y))
+    dragTarget.current.set(card.position.x, card.position.y)
     setDragging(true)
   }
 
@@ -155,33 +164,22 @@ function LanyardRig() {
       </mesh>
 
       <group ref={cardRef}>
-        <Html transform distanceFactor={2.4} center zIndexRange={[20, 0]}>
-          <div
-            onPointerDown={onGrab}
-            data-cursor="pointer"
-            className={`w-[220px] select-none rounded-2xl border border-neon-cyan/30 bg-space-700/95 p-4 shadow-neon backdrop-blur ${
-              dragging ? 'cursor-grabbing' : 'cursor-grab'
-            }`}
-            style={{ touchAction: 'none' }}
-          >
-            <div className="flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.2em] text-neon-cyan">
-              <span>staff id</span>
-              <span className="text-neon-purple">{profile.id}</span>
-            </div>
-            <img
-              src={profile.photo}
-              alt={profile.name}
-              draggable={false}
-              className="mx-auto mt-3 h-24 w-24 rounded-xl border border-white/10 object-cover"
-            />
-            <p className="mt-3 text-center text-base font-bold text-white">{profile.name}</p>
-            <p className="text-center font-mono text-[10px] text-neon-cyan">{profile.role}</p>
-            <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2 font-mono text-[9px] text-slate-400">
-              <span>{profile.location}</span>
-              <span className="text-neon-purple">◍ active</span>
-            </div>
-          </div>
-        </Html>
+        <mesh
+          onPointerDown={onGrab}
+          onPointerOver={() => {
+            document.body.style.cursor = 'grab'
+          }}
+          onPointerOut={() => {
+            document.body.style.cursor = ''
+          }}
+        >
+          <planeGeometry args={[CARD_WIDTH, CARD_HEIGHT]} />
+          <meshBasicMaterial map={texture} transparent toneMapped={false} side={THREE.DoubleSide} />
+        </mesh>
+        <mesh position={[0, 0, -0.02]}>
+          <planeGeometry args={[CARD_WIDTH * 1.04, CARD_HEIGHT * 1.03]} />
+          <meshBasicMaterial color="#00ffc8" transparent opacity={0.18} />
+        </mesh>
       </group>
     </>
   )
@@ -189,13 +187,13 @@ function LanyardRig() {
 
 export function Lanyard() {
   return (
-    <div className="relative h-[520px] w-full">
+    <div className="relative h-[400px] w-full overflow-hidden md:h-[520px]">
       <Canvas camera={{ position: [0, 0, 5], fov: 45 }} dpr={[1, 2]} gl={{ alpha: true }}>
         <ambientLight intensity={0.8} />
         <directionalLight position={[2, 4, 5]} intensity={0.9} />
         <LanyardRig />
       </Canvas>
-      <p className="pointer-events-none absolute inset-x-0 bottom-0 text-center font-mono text-xs text-slate-500">
+      <p className="pointer-events-none absolute inset-x-0 bottom-1 text-center font-mono text-xs text-slate-600">
         &gt; drag the card — it swings back
       </p>
     </div>

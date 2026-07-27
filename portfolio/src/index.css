@@ -13,8 +13,12 @@
     min-height: 100%;
   }
 
+  html {
+    @apply overflow-x-hidden;
+  }
+
   body {
-    @apply bg-space-800 font-sans text-slate-300 antialiased;
+    @apply overflow-x-hidden bg-space-800 font-sans text-slate-300 antialiased;
     background-image:
       radial-gradient(1200px 600px at 80% -10%, rgba(167, 139, 250, 0.14), transparent 60%),
       radial-gradient(900px 500px at 0% 20%, rgba(0, 255, 200, 0.1), transparent 60%);
