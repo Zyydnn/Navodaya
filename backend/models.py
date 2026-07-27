@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, EmailStr, Field
 from typing import List, Optional
 from datetime import datetime
 import uuid
@@ -85,16 +85,16 @@ class ProjectUpdate(BaseModel):
 # Contact Message Model
 class ContactMessage(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    name: str
-    email: str
-    message: str
+    name: str = Field(min_length=1, max_length=100)
+    email: EmailStr
+    message: str = Field(min_length=1, max_length=5000)
     createdAt: datetime = Field(default_factory=datetime.utcnow)
     isRead: bool = False
 
 class ContactMessageCreate(BaseModel):
-    name: str
-    email: str
-    message: str
+    name: str = Field(min_length=1, max_length=100)
+    email: EmailStr
+    message: str = Field(min_length=1, max_length=5000)
 
 # Admin User Model
 class AdminUser(BaseModel):
@@ -102,8 +102,8 @@ class AdminUser(BaseModel):
     hashedPassword: str
 
 class AdminLogin(BaseModel):
-    username: str
-    password: str
+    username: str = Field(min_length=1, max_length=100)
+    password: str = Field(min_length=1, max_length=200)
 
 class Token(BaseModel):
     access_token: str

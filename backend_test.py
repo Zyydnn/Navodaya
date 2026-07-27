@@ -4,6 +4,7 @@ Backend API Testing for PT Navodaya Multi Solusi Portfolio
 Tests all public and admin endpoints as specified in the review request.
 """
 
+import os
 import requests
 import json
 import sys
@@ -197,7 +198,10 @@ def test_admin_endpoints():
     # Test 1: Admin login
     access_token = None
     try:
-        login_data = {"username": "admin", "password": "admin"}
+        login_data = {
+            "username": os.environ.get("ADMIN_USERNAME", ""),
+            "password": os.environ.get("ADMIN_PASSWORD", "")
+        }
         response = requests.post(f"{API_URL}/admin/login", json=login_data, timeout=10)
         if response.status_code == 200:
             data = response.json()

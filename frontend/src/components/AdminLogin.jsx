@@ -99,14 +99,6 @@ const AdminLogin = () => {
           </Button>
         </form>
 
-        {/* Default Credentials Info */}
-        <div className="mt-6 p-4 bg-gray-50 rounded-lg">
-          <p className="text-sm text-gray-600 text-center">
-            <strong>Default Credentials:</strong><br />
-            Username: admin | Password: admin
-          </p>
-        </div>
-
         {/* Back to Home */}
         <div className="mt-6 text-center">
           <button
