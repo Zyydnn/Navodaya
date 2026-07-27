@@ -1,15 +1,11 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from './ui/card';
-import { Server, Network, Briefcase, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { services } from '../data/mock';
 import { Button } from './ui/button';
-
-const iconMap = {
-  server: Server,
-  network: Network,
-  briefcase: Briefcase
-};
+import SectionHeading from './common/SectionHeading';
+import { getServiceIcon } from '../lib/serviceIcons';
 
 const Services = () => {
   const navigate = useNavigate();
@@ -18,21 +14,16 @@ const Services = () => {
     <section id="services" className="py-24 bg-gradient-to-b from-gray-50 to-white">
       <div className="max-w-7xl mx-auto px-6 lg:px-8">
         {/* Section Header */}
-        <div className="text-center mb-16">
-          <span className="text-[#FF6F00] font-semibold text-sm uppercase tracking-wider">Our Services</span>
-          <h2 className="text-4xl md:text-5xl font-bold text-[#1A237E] mt-4 mb-6">
-            Comprehensive Infrastructure Solutions
-          </h2>
-          <p className="text-gray-600 text-lg max-w-3xl mx-auto">
-            We provide end-to-end solutions across technology infrastructure, information systems, and professional consulting services.
-          </p>
-          <div className="w-20 h-1 bg-[#FF6F00] mx-auto mt-6"></div>
-        </div>
+        <SectionHeading
+          eyebrow="Our Services"
+          title="Comprehensive Infrastructure Solutions"
+          description="We provide end-to-end solutions across technology infrastructure, information systems, and professional consulting services."
+        />
 
         {/* Services Grid */}
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
           {services.map((service) => {
-            const Icon = iconMap[service.icon];
+            const Icon = getServiceIcon(service.icon);
             return (
               <Card
                 key={service.id}

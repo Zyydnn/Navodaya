@@ -7,6 +7,7 @@ import { LogOut, Building, Briefcase, FolderKanban, Mail } from 'lucide-react';
 import { getCompanyInfo, getServices, getProjects, getContactMessages } from '../utils/api';
 import { useToast } from '../hooks/use-toast';
 import { companyInfo } from '../data/mock';
+import LoadingScreen from './common/LoadingScreen';
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
@@ -63,14 +64,7 @@ const AdminDashboard = () => {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#FF6F00] mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading dashboard...</p>
-        </div>
-      </div>
-    );
+    return <LoadingScreen message="Loading dashboard..." />;
   }
 
   return (

@@ -1,41 +1,26 @@
 import React from 'react';
-import { CheckCircle, X } from 'lucide-react';
+import { CheckCircle } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 import { Button } from './ui/button';
-import { Server, Network, Briefcase } from 'lucide-react';
-
-const iconMap = {
-  server: Server,
-  network: Network,
-  briefcase: Briefcase
-};
+import DialogCloseButton from './common/DialogCloseButton';
+import { getServiceIcon } from '../lib/serviceIcons';
+import { scrollToSectionAfter } from '../lib/scroll';
 
 const ServiceDetailModal = ({ service, isOpen, onClose }) => {
   if (!service) return null;
 
-  const Icon = iconMap[service.icon];
+  const Icon = getServiceIcon(service.icon);
 
   const scrollToContact = () => {
     onClose();
-    setTimeout(() => {
-      const contactSection = document.getElementById('contact');
-      if (contactSection) {
-        contactSection.scrollIntoView({ behavior: 'smooth' });
-      }
-    }, 100);
+    scrollToSectionAfter('contact');
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         {/* Close button */}
-        <button
-          onClick={onClose}
-          className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground z-50"
-        >
-          <X className="h-4 w-4" />
-          <span className="sr-only">Close</span>
-        </button>
+        <DialogCloseButton onClose={onClose} />
 
         <DialogHeader>
           <div className="flex items-center gap-4 mb-4">

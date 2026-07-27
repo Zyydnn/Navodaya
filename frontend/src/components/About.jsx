@@ -2,6 +2,7 @@ import React from 'react';
 import { CheckCircle, Target, Award, Users } from 'lucide-react';
 import { companyInfo } from '../data/mock';
 import { Card } from './ui/card';
+import SectionHeading from './common/SectionHeading';
 
 const About = () => {
   const values = [
@@ -31,13 +32,7 @@ const About = () => {
     <section id="about" className="py-24 bg-white">
       <div className="max-w-7xl mx-auto px-6 lg:px-8">
         {/* Section Header */}
-        <div className="text-center mb-16">
-          <span className="text-[#FF6F00] font-semibold text-sm uppercase tracking-wider">About Us</span>
-          <h2 className="text-4xl md:text-5xl font-bold text-[#1A237E] mt-4 mb-6">
-            Who We Are
-          </h2>
-          <div className="w-20 h-1 bg-[#FF6F00] mx-auto"></div>
-        </div>
+        <SectionHeading eyebrow="About Us" title="Who We Are" dividerClassName="" />
 
         {/* Content Grid */}
         <div className="grid lg:grid-cols-2 gap-12 items-center mb-16">
