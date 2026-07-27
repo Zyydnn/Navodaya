@@ -11,6 +11,8 @@ const CARD_HEIGHT = CARD_WIDTH / CARD_ASPECT
 const GRAVITY = -9.2
 const DAMPING = 0.985
 const ITERATIONS = 12
+/** Hard limit on card tilt (radians) so it can never settle upside-down. */
+const MAX_TILT = 1.1
 
 type Point = { pos: THREE.Vector2; prev: THREE.Vector2; pinned: boolean }
 
@@ -131,9 +133,20 @@ function LanyardRig() {
     }
 
     const [left, right] = cardTop
-    const axis = right.pos.clone().sub(left.pos)
-    const angle = Math.atan2(axis.y, axis.x)
     const mid = left.pos.clone().add(right.pos).multiplyScalar(0.5)
+    let angle = Math.atan2(right.pos.y - left.pos.y, right.pos.x - left.pos.x)
+
+    // A violent drag can carry the top edge past the anchor and leave the card inverted;
+    // clamping the tilt keeps the face upright and pushes the corners back in line.
+    if (Math.abs(angle) > MAX_TILT) {
+      angle = THREE.MathUtils.clamp(angle > Math.PI / 2 ? Math.PI - angle : angle < -Math.PI / 2 ? -Math.PI - angle : angle, -MAX_TILT, MAX_TILT)
+      const half = new THREE.Vector2(Math.cos(angle), Math.sin(angle)).multiplyScalar(CARD_WIDTH / 2)
+      left.pos.copy(mid).sub(half)
+      right.pos.copy(mid).add(half)
+      left.prev.copy(left.pos)
+      right.prev.copy(right.pos)
+    }
+
     const down = new THREE.Vector2(Math.sin(angle), -Math.cos(angle)).multiplyScalar(CARD_HEIGHT / 2)
 
     if (cardRef.current) {
